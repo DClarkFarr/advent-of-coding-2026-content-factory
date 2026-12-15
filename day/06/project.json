@@ -1,0 +1,44 @@
+{
+  "name": "day-06",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "day/06",
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm run aoc -- test 6"
+      }
+    },
+    "test-manual": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm run aoc -- test 6 manual"
+      }
+    },
+    "test-factory": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm run aoc -- test 6 factory"
+      }
+    },
+    "run-manual": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm run aoc -- run 6 manual"
+      }
+    },
+    "run-factory": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm run aoc -- run 6 factory"
+      }
+    },
+    "factory": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm run aoc -- factory 6"
+      }
+    }
+  }
+}

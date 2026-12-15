@@ -1,0 +1,5 @@
+{
+  "maxAttempts": 3,
+  "agentTimeoutMs": 600000,
+  "testTimeoutMs": 60000
+}
