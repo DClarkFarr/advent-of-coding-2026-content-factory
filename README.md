@@ -7,12 +7,13 @@ Node 22+, TypeScript, Nx, Vitest. **Start with [FACTORY.md](FACTORY.md).**
 npm install
 cp .env.example .env              # add AOC_SESSION
 npm run aoc                       # help
-npm run aoc -- fetch 1            # instructions.md + input.json
+npm run aoc -- fetch 1 --text           # instructions.md + input.json
 npm run aoc -- test 1 manual
 npm run aoc -- run 1 both
 npm run aoc -- factory 1 --dry    # preview the agent prompt
 npm run aoc -- factory 1
 npm run aoc -- factory report
+npm run aoc -- examples 1 --write    # merge into examples.json
 ```
 
 ```

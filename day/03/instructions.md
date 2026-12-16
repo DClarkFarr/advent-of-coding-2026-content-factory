@@ -100,3 +100,89 @@ This map contains `_30_` squares:
 ```
 
 Analyze your map of all the trees in the area. _How many squares does the map contain?_
+
+## \--- Part Two ---
+
+As you're finishing your analysis, one of the Elves points out that the local afforestation protocols don't actually require that the trees be planted in a grid-aligned way. The resulting squares might be _rotated_!
+
+Your job is once again to count squares, but now, you'll need to include squares at any rotation. For example, these maps each contain one square:
+
+```
+#...#
+.....
+.....
+.....
+#...#
+```
+
+```
+.#...
+....#
+.....
+#....
+...#.
+```
+
+```
+..#..
+.....
+#...#
+.....
+..#..
+```
+
+```
+....#..
+.......
+#......
+.......
+......#
+.......
+..#....
+```
+
+These maps each contain `_6_` squares (four small squares, a medium square, and a large square):
+
+```
+#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#
+```
+
+```
+..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..
+```
+
+This map contains `_5_` squares:
+
+```
+#.###
+.##.#
+##.##
+.#.#.
+.##.#
+```
+
+This map contains `_196_` squares:
+
+```
+#######
+#######
+#######
+#######
+#######
+#######
+#######
+```
+
+Analyze your map again. Allowing for rotated squares, _how many squares does the map contain?_
