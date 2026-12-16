@@ -4,10 +4,18 @@ import { NotImplemented, type PuzzleInput } from "../../../src/lib/types.js";
 // Run:  npm run aoc -- run 2 manual      Test:  npm run aoc -- test 2 manual
 
 /*
+Part 1:
 A robot with program roygbv would travel a total distance of 11.
 A robot with program vbgyor would travel a total distance of 30.
 A robot with program vvvvvv would travel a total distance of 35.
 */
+
+/**
+ * Part 2
+ * The program vrvbvg could be rearranged into rvvvbg, a total distance of _33_.
+ * The program groovyyoyo could be rearranged for a total distance of _55_.
+ * The program roygbvroygbvroygbv could be rearranged for a total distance of _103_.
+ */
 
 const BASE_STRING = "roygbv";
 
@@ -47,6 +55,35 @@ function calculateDistance(line: string){
   return pos;
 }
 
+function reverseSortLine(line: string){
+  const chars = line.split('');
+
+  const map = Object.fromEntries(BASE_STRING.split('').reverse().map((val, index) => [val, index]))
+  // console.log('got map', map);
+
+  return chars.sort((a, b) => {
+    if(a === b){
+      return 0;
+    }
+    if(a === 'r'){
+      return -1
+    }
+    if(b === 'r'){
+      return 1
+    }
+
+    if(map[b] === undefined){
+      throw new Error('map at b not found: ' + b);
+    }
+
+    if (map[a] === undefined) {
+      throw new Error("map at a not found: " + a);
+    }
+
+    return map[a] - map[b];
+  }).join('');
+}
+
 export function part1(input: PuzzleInput): string | number {
   const { lines } = input;
   
@@ -56,6 +93,6 @@ export function part1(input: PuzzleInput): string | number {
 
 export function part2(input: PuzzleInput): string | number {
   const { lines } = input;
-  void lines;
-  throw new NotImplemented("part2");
+
+  return calculateDistance(reverseSortLine(lines[0] ?? ''));
 }

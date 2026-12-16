@@ -47,3 +47,30 @@ Here are a few more examples:
 *   A robot with program `vvvvvv` would travel a total distance of `_35_`.
 
 However, the robot's actual program is much longer. _Starting at a red waypoint, what distance would the program cause the robot to travel?_
+
+## \--- Part Two ---
+
+Unfortunately, you've confirmed the Elves' suspicions: this program simply _won't take the robot far enough_.
+
+The Elves would just give the robot a longer program, but some of the keys on their keyboard are broken, so they can't type the letters they need. The only thing they can do is _rearrange the colors in the existing program_.
+
+However, they do know a trick for making the robot travel long distances. Whenever the robot is about to move, it should always get the instruction that would _cause it to move the furthest_. So, if the robot is at an _orange_ waypoint, it would be best if the robot's next instruction were `o` (for distance 6); if there aren't any `o` instructions left, the next-best instruction would be `r` (for distance 5), and so on.
+
+So, your job is to rearrange the colors in the robot's program so that each color causes the robot to move as far as possible. For example, suppose the robot had an initial program of `rybryb`:
+
+*   The robot starts at a _red_ waypoint.
+*   The first instruction in the rearranged program could be `r` (distance 6), `y` (distance 2), or `b` (distance 4), so the first instruction should be `r`.
+*   The next instruction could again be `r` (distance 6), `y` (distance 2), or `b` (distance 4), so the next instruction should be `r`.
+*   Next, there are no more `r` instructions left to use; the options are `y` (distance 2) or `b` (distance 4). So, the next instruction should be `b`.
+*   Now, the options are `b` (distance 6) or `y` (distance 4), so the next instruction should again be `b`.
+*   Finally, the only instructions left are all `y`, so the last two instructions will both be `y` (distance 4, then distance 6).
+
+So, the program `rybryb` could be rearranged into `rrbbyy`, giving a total distance of `_32_`.
+
+Here are a few more examples:
+
+*   The program `vrvbvg` could be rearranged into `rvvvbg`, a total distance of `_33_`.
+*   The program `groovyyoyo` could be rearranged for a total distance of `_55_`.
+*   The program `roygbvroygbvroygbv` could be rearranged for a total distance of `_103_`.
+
+Use the Elves' trick to rearrange the instructions in the program. Starting at a red waypoint, _what distance would the rearranged program cause the robot to travel?_
