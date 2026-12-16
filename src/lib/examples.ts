@@ -1,0 +1,74 @@
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import { dayFile } from "./paths.js";
+import { ROOT } from "./paths.js";
+
+export interface Example { input: string; expected: string | number }
+export interface Examples { part1: Example[]; part2: Example[] }
+
+const PROMPT = (instructions: string) => `You are extracting test cases from an Advent of Code puzzle description.
+
+Return ONLY a JSON object, no prose, no code fences, with this exact shape:
+{"part1":[{"input":"<string>","expected":<number or string>}],"part2":[...]}
+
+Rules:
+- A test case is a worked example where the text states the FINAL ANSWER the puzzle asks for, for that part.
+- "input" is the example input exactly as the program would receive it: verbatim text, newlines as \\n, no trailing newline,
+  no added markers (strip ^ position markers, annotations and commentary that are not part of the input).
+- "expected" is that final answer as a JSON number if numeric, else a string. Never an intermediate value.
+- Use part1 for the first puzzle and part2 for "Part Two". If Part Two is not present, return "part2":[].
+- If an example is reused for part 2 with a different answer, include it under part2 with the same input.
+- If a worked example shows steps but no final answer for the part, skip it. Do not invent or compute answers.
+- Never include the user's real puzzle input.
+
+PUZZLE TEXT:
+${instructions}`;
+
+function runAgent(prompt: string): Promise<string> {
+  const cmd = process.env.FACTORY_AGENT_CMD ?? "claude -p";
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, { shell: true, cwd: ROOT, stdio: ["pipe", "pipe", "pipe"] });
+    let out = "", err = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (err += d));
+    child.on("close", (code) => (code === 0 ? resolve(out) : reject(new Error(`agent exited ${code}: ${err.slice(0, 300)}`))));
+    child.stdin.end(prompt);
+  });
+}
+
+export function parseExamples(text: string): Examples {
+  const start = text.indexOf("{"), end = text.lastIndexOf("}");
+  if (start < 0 || end < 0) throw new Error("agent returned no JSON");
+  const json = JSON.parse(text.slice(start, end + 1));
+  const check = (xs: unknown): Example[] => {
+    if (!Array.isArray(xs)) throw new Error("part is not an array");
+    return xs.map((x) => {
+      if (typeof x?.input !== "string" || !(typeof x?.expected === "number" || typeof x?.expected === "string"))
+        throw new Error(`bad example: ${JSON.stringify(x)}`);
+      return { input: x.input.replace(/\n+$/, ""), expected: x.expected };
+    });
+  };
+  return { part1: check(json.part1 ?? []), part2: check(json.part2 ?? []) };
+}
+
+/** Ask the agent to extract examples; returns the proposal (does not write). */
+export async function proposeExamples(day: number): Promise<Examples> {
+  const instructions = fs.readFileSync(dayFile(day, "instructions.md"), "utf8");
+  return parseExamples(await runAgent(PROMPT(instructions)));
+}
+
+export const examplesPath = (day: number) => dayFile(day, "__tests", "examples.json");
+export const proposedPath = (day: number) => dayFile(day, "__tests", "examples.proposed.json");
+
+export function readExamples(day: number): Examples {
+  return fs.existsSync(examplesPath(day)) ? JSON.parse(fs.readFileSync(examplesPath(day), "utf8")) : { part1: [], part2: [] };
+}
+
+/** Merge: keep existing, append proposed cases not already present (same input+expected). */
+export function mergeExamples(existing: Examples, proposed: Examples): Examples {
+  const merge = (a: Example[], b: Example[]) => [
+    ...a,
+    ...b.filter((n) => !a.some((o) => o.input === n.input && String(o.expected) === String(n.expected))),
+  ];
+  return { part1: merge(existing.part1, proposed.part1), part2: merge(existing.part2, proposed.part2) };
+}

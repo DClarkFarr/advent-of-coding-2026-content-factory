@@ -7,6 +7,7 @@ import { dayFile, ROOT } from "../lib/paths.js";
 import { readInput, runParts } from "../lib/runner.js";
 import { scaffoldDay } from "../lib/scaffold.js";
 import { IMPLS, type Impl } from "../lib/types.js";
+import { examplesPath, mergeExamples, proposeExamples, proposedPath, readExamples } from "../lib/examples.js";
 import { report, runFactory } from "../factory/loop.js";
 
 loadEnv();
@@ -15,6 +16,7 @@ const HELP = `aoc - Advent of Code CLI   (npm run aoc -- <command>)
 
   init <day|all>                 scaffold day/NN (tests, manual/, factory/)
   fetch <day|all> [--input|--text]   pull instructions.md and/or input.json (needs AOC_SESSION for input)
+  examples <day|all> [--write]   AI-extract worked examples from instructions.md (preview; --write merges into __tests/examples.json)
   run <day> [manual|factory|both] [--part 1|2]   run a solution against input.json, with timings
   test <day|all> [manual|factory]    run tests (examples + known answers)
   bench <day> [n=20]             time each implementation over n runs
@@ -53,6 +55,22 @@ async function main() {
         if (!flag("text")) {
           fs.writeFileSync(dayFile(d, "input.json"), JSON.stringify(await fetchInput(year(), d), null, 2) + "\n");
           console.log(`day ${d}: wrote input.json`);
+        }
+      }
+      break;
+    case "examples":
+      for (const d of days(pos[0])) {
+        checkDay(d);
+        console.log(`day ${d}: asking agent to extract examples...`);
+        const proposed = await proposeExamples(d);
+        const merged = mergeExamples(readExamples(d), proposed);
+        console.log(JSON.stringify(proposed, null, 2));
+        if (flag("write")) {
+          fs.writeFileSync(examplesPath(d), JSON.stringify(merged, null, 2) + "\n");
+          console.log(`day ${d}: merged into examples.json (${merged.part1.length} part1, ${merged.part2.length} part2)`);
+        } else {
+          fs.writeFileSync(proposedPath(d), JSON.stringify(proposed, null, 2) + "\n");
+          console.log(`day ${d}: saved preview to __tests/examples.proposed.json. Re-run with --write to apply.`);
         }
       }
       break;
