@@ -296,8 +296,12 @@ export function part1(input: PuzzleInput): string | number {
 
 export function part2(input: PuzzleInput): string | number {
   const { lines } = input;
-  void lines;
-  throw new NotImplemented("part2");
+  let totalInstructions = 0;
+  lines.forEach((line) => {
+    totalInstructions += findShortestRepeatingPattern(line);
+  });
+
+  return totalInstructions;
 }
 
 /*
