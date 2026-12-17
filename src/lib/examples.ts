@@ -19,6 +19,10 @@ Rules:
 - Use part1 for the first puzzle and part2 for "Part Two". If Part Two is not present, return "part2":[].
 - If an example is reused for part 2 with a different answer, include it under part2 with the same input.
 - If a worked example shows steps but no final answer for the part, skip it. Do not invent or compute answers.
+- Prefer granular cases. When the text gives a per-item result for a multi-item example (e.g. each line/barcode/row has its
+  own stated value and the puzzle total is their sum), emit one case per item, each with that item's own input and value,
+  FIRST, in the order the text presents them. Then emit the combined example (full input, stated total) as the LAST case.
+  Only split when the text states each item's value; never derive a per-item value yourself.
 - Never include the user's real puzzle input.
 
 PUZZLE TEXT:
