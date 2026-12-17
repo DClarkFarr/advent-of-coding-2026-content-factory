@@ -129,10 +129,10 @@ function canRepeatWildCards(chars: string[], patternLength: number) {
           const targetIndex = patternLength * rep + baseIndex;
 
           // console.log('checking targetIndex', targetIndex, '(', chars[targetIndex], ')', 'against', chars.join(''))
-          if(targetIndex >= chars.length){
+          if (targetIndex >= chars.length) {
             continue;
           }
-          if(chars[targetIndex] !== '?'){
+          if (chars[targetIndex] !== "?") {
             return false;
           }
         }
@@ -140,37 +140,54 @@ function canRepeatWildCards(chars: string[], patternLength: number) {
     }
   }
 
-
-
   return true;
 }
 
-function patternRepeatsWithWildcards(chars: string[], patternLength: number){
-
+function patternRepeatsWithWildcards(chars: string[], patternLength: number) {
   const toSplice = [...chars];
   const groups: string[][] = [];
 
-  while(toSplice.length){
+  if(!patternLength){
+    throw new Error('got a 0 pattern length');
+  }
+
+  while (toSplice.length) {
     groups.push(toSplice.splice(0, patternLength));
   }
 
   const sliceGroups = (groups: string[][], index: number) => {
     const arr: (string | undefined)[] = [];
     groups.forEach((group) => {
-      arr.push(group[index])
-    })
+      arr.push(group[index]);
+    });
 
     return arr;
-  }
+  };
 
-  for(let i = 0; i < patternLength; i++){
+  for (let i = 0; i < patternLength; i++) {
     const slice = sliceGroups(groups, i).filter(Boolean) as string[];
-    const firstRealChar = slice.find((char) => char !== '?' && char !== undefined);
+    const firstRealChar = slice.find(
+      (char) => char !== "?" && char !== undefined,
+    );
 
-    if (!slice.every((char) => char === firstRealChar || char === undefined || char === '?')) {
+    // console.log(
+    //   "got slice",
+    //   slice,
+    //   "from groups",
+    //   groups,
+    //   "for patternLength",
+    //   patternLength,
+    //   "and realchar",
+    //   firstRealChar,
+    // );
+
+    if (
+      !slice.every(
+        (char) => char === firstRealChar || char === undefined || char === "?",
+      )
+    ) {
       return false;
     }
-
   }
 
   return true;
@@ -183,42 +200,61 @@ function findShortestRepeatingPattern(line: string) {
   const minSteps = uniqueChars.length;
   const maxSteps = line.length;
 
-  for (let steps = minSteps; steps < maxSteps + 1; steps++) {
-    const resolvedChars = mapCharPositionsForPatternLength(chars, steps);
+  // console.log("parsing", uniqueChars, { minSteps, maxSteps }, "from", line);
+  if(!uniqueChars.length){
+    return 1;
+  }
+
+  for (
+    let patternLength = minSteps;
+    patternLength < maxSteps + 1;
+    patternLength++
+  ) {
+
+    if (!patternRepeatsWithWildcards(chars, patternLength)) {
+      // console.log('non viable pattern', chars.join(''), 'at pattern length', patternLength);
+      continue;
+    }
+    
+    const resolvedChars = mapCharPositionsForPatternLength(
+      chars,
+      patternLength,
+    );
+
+    // console.log("start patternLength", patternLength, resolvedChars);
 
     const seedArray = [...chars];
-    const reps = Math.ceil(maxSteps / steps);
+    const reps = Math.ceil(maxSteps / patternLength);
     // console.log("max reps", reps);
     for (const [offset, offsetMap] of resolvedChars) {
       for (const [char, indexes] of offsetMap) {
         for (const index of indexes) {
-          const baseIndex = index < steps ? index : index % steps;
+          const baseIndex =
+            index < patternLength ? index : index % patternLength;
           for (let rep = 0; rep < reps; rep++) {
-            const targetIndex = steps * rep + baseIndex;
+            const targetIndex = patternLength * rep + baseIndex;
 
             const output = [...seedArray];
             output.splice(targetIndex, 1, `<${char}>`);
 
-            // if(steps === 5){
-            //   console.log(
-            //     "offset",
-            //     offset,
-            //     "char",
-            //     char,
-            //     "rep",
-            //     rep,
-            //     "index",
-            //     index,
-            //     'baseIndex',
-            //     baseIndex,
-            //     "=",
-            //     targetIndex,
-            //     ", ",
-            //     seedArray[targetIndex] === "?" ? "set" : "-",
-            //     "source:",
-            //     output.join(""),
-            //   );
-            // }
+            // console.log(
+            //   "offset",
+            //   offset,
+            //   "char",
+            //   char,
+            //   "rep",
+            //   rep,
+            //   "index",
+            //   index,
+            //   "baseIndex",
+            //   baseIndex,
+            //   "=",
+            //   targetIndex,
+            //   ", ",
+            //   seedArray[targetIndex] === "?" ? "set" : "-",
+            //   "source:",
+            //   output.join(""),
+            // );
             if (seedArray[targetIndex] === "?") {
               seedArray[targetIndex] = char;
             }
@@ -227,25 +263,24 @@ function findShortestRepeatingPattern(line: string) {
       }
     }
 
-    // console.log(
-    //   "resolved chars for steps:",
-    //   steps,
-    //   resolvedChars,
-    //   "result:",
-    //   seedArray.join(""),
-    // );
+    // console.log("resolved chars for patternLength:", seedArray.join(""));
 
     if (seedArray.indexOf("?") === -1) {
-      return steps;
+      // console.log("line", line, "->", seedArray.join(), "=", patternLength);
+      return patternLength;
     }
 
     // see if blank spaces are compatible
-    if (canRepeatWildCards(seedArray, steps) && patternRepeatsWithWildcards(seedArray, steps)) {
-      return steps;
+    if (
+      canRepeatWildCards(seedArray, patternLength) &&
+      patternRepeatsWithWildcards(seedArray, patternLength)
+    ) {
+      // console.log("line", line, "->", seedArray.join(""), "=", patternLength);
+      return patternLength;
     }
   }
 
-  console.log("line", line, "found no pattern");
+  console.warn("line", line, "found no pattern");
   return 0;
 }
 
@@ -264,3 +299,17 @@ export function part2(input: PuzzleInput): string | number {
   void lines;
   throw new NotImplemented("part2");
 }
+
+/*
+?r? gr
+grg gr
+grr gr
+
+?r
+?g
+r
+
+?r
+?g
+r
+*/

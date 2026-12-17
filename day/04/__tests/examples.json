@@ -27,6 +27,11 @@
     {
       "input": "rgbrgbrgbr\n?rv\no??v???y\n??bg?v??\n??b?????\n???",
       "expected": 16
+    },
+    {
+      "type": "custom debug",
+      "input": "?r?gr",
+      "expected": 3
     }
   ],
   "part2": []
