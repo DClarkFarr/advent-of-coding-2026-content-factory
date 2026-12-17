@@ -1,4 +1,33 @@
 {
-  "part1": [],
+  "part1": [
+    {
+      "input": "rgbrgbrgbr",
+      "expected": 3
+    },
+    {
+      "input": "?rv",
+      "expected": 2
+    },
+    {
+      "input": "o??v???y",
+      "expected": 5
+    },
+    {
+      "input": "??bg?v??",
+      "expected": 4
+    },
+    {
+      "input": "??b?????",
+      "expected": 1
+    },
+    {
+      "input": "???",
+      "expected": 1
+    },
+    {
+      "input": "rgbrgbrgbr\n?rv\no??v???y\n??bg?v??\n??b?????\n???",
+      "expected": 16
+    }
+  ],
   "part2": []
 }

@@ -18,7 +18,7 @@ const HELP = `aoc - Advent of Code CLI   (npm run aoc -- <command>)
   fetch <day|all> [--input|--text]   pull instructions.md and/or input.json (needs AOC_SESSION for input)
   examples <day|all> [--write]   AI-extract worked examples from instructions.md (preview; --write merges into __tests/examples.json)
   run <day> [manual|factory|both] [--part 1|2]   run a solution against input.json, with timings
-  test <day|all> [manual|factory]    run tests (examples + known answers)
+  test <day|all> [manual|factory] [--part 1|2] [--limit S [E]]   run tests (examples + known answers)
   bench <day> [n=20]             time each implementation over n runs
   factory <day> [--dry]          run the software factory loop for a day
   factory report                 summarize factory run telemetry
@@ -29,7 +29,19 @@ const impls = (a?: string): Impl[] => (a === "manual" || a === "factory" ? [a] :
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (n: string) => rest.includes(`--${n}`);
 const arg = (n: string) => { const i = rest.indexOf(`--${n}`); return i >= 0 ? rest[i + 1] : undefined; };
-const pos = rest.filter((r, i) => !r.startsWith("--") && !(i > 0 && rest[i - 1] === "--part"));
+// Positional args: everything except flags and the values that belong to --part / --limit.
+const pos: string[] = [];
+let limit: string | undefined;
+for (let i = 0; i < rest.length; i++) {
+  const r = rest[i]!;
+  if (r === "--part") i++;
+  else if (r === "--limit") {
+    const nums: string[] = [];
+    while (nums.length < 2 && /^\d+$/.test(rest[i + 1] ?? "")) nums.push(rest[++i]!);
+    if (nums.length === 0) { console.error("--limit needs a start (and optional end), e.g. --limit 2 or --limit 2 3"); process.exit(1); }
+    limit = nums.join("-");
+  } else if (!r.startsWith("--")) pos.push(r);
+}
 
 function checkDay(d: number) {
   if (!Number.isInteger(d) || d < 1 || d > 12) { console.error(`Invalid day. Use 1-12 or "all".`); process.exit(1); }
@@ -78,6 +90,7 @@ async function main() {
       const d = Number(pos[0]); checkDay(d);
       const input = readInput(d);
       const p = arg("part");
+      if (p && p !== "1" && p !== "2") { console.error("--part must be 1 or 2"); process.exit(1); }
       for (const impl of impls(pos[1])) {
         for (const r of await runParts(d, impl, input, p ? [Number(p) as 1 | 2] : [1, 2]))
           console.log(`day ${d} ${impl.padEnd(7)} part${r.part}: ${r.error ? `ERROR ${r.error}` : r.answer}  (${r.ms.toFixed(1)}ms)`);
@@ -88,8 +101,10 @@ async function main() {
       const d = pos[0] === "all" ? "" : `day/${String(Number(pos[0])).padStart(2, "0")}`;
       if (d) checkDay(Number(pos[0]));
       const impl = pos[1];
+      const part = arg("part");
+      if (part && part !== "1" && part !== "2") { console.error("--part must be 1 or 2"); process.exit(1); }
       const r = spawnSync("npx", ["vitest", "run", ...(d ? [d] : [])], {
-        cwd: ROOT, stdio: "inherit", env: { ...process.env, ...(impl ? { AOC_IMPL: impl } : {}) },
+        cwd: ROOT, stdio: "inherit", env: { ...process.env, ...(impl ? { AOC_IMPL: impl } : {}), ...(limit ? { AOC_LIMIT: limit } : {}), ...(arg("part") ? { AOC_PART: arg("part")! } : {}) },
       });
       process.exit(r.status ?? 1);
     }
