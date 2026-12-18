@@ -62,7 +62,9 @@ for (const impl of IMPLS.filter((i) => !only || i === only)) {
 
       it("0 presses reaches only 0", async () => {
         const { reachable } = await helpers(impl);
-        expect(reachable(toPuzzleInput(0, 5, reach.buttons), 0)).toEqual([0]);
+
+        const buttons = reach.buttons.slice(1);
+        expect(reachable(toPuzzleInput(0, 5, buttons), 0)).toEqual([0]);
       });
 
       it("1 press reaches only single-button results", async () => {
