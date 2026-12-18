@@ -288,32 +288,45 @@ export function part1(input: PuzzleInput): string | number {
   const { lines } = input;
   let totalInstructions = 0;
   lines.forEach((line) => {
-    totalInstructions += findShortestRepeatingPattern(line);
+    totalInstructions += findShortestRepeatingPattern2(line);
   });
 
   return totalInstructions;
+}
+
+
+function findShortestRepeatingPattern2(line: string){
+  const chars = line.split("");
+  const uniqueChars = getUniqueChars(chars);
+  // console.log("got unique chars", uniqueChars, "from", line);
+  const minSteps = uniqueChars.length;
+  const maxSteps = line.length;
+
+  // console.log("parsing", uniqueChars, { minSteps, maxSteps }, "from", line);
+  if (!uniqueChars.length) {
+    return 1;
+  }
+
+  for (
+    let patternLength = minSteps;
+    patternLength < maxSteps;
+    patternLength++
+  ) {
+
+    if (patternRepeatsWithWildcards(chars, patternLength)) {
+      return patternLength
+    }
+  }
+
+  console.log('not matched!');
+  return 0;
 }
 
 export function part2(input: PuzzleInput): string | number {
   const { lines } = input;
-  let totalInstructions = 0;
-  lines.forEach((line) => {
-    totalInstructions += findShortestRepeatingPattern(line);
-  });
+
+  const totalInstructions = findShortestRepeatingPattern2(lines.join(''));
 
   return totalInstructions;
 }
 
-/*
-?r? gr
-grg gr
-grr gr
-
-?r
-?g
-r
-
-?r
-?g
-r
-*/
