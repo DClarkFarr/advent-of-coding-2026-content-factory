@@ -1,0 +1,67 @@
+[
+  {
+    "button": "[3]",
+    "from": 0,
+    "to": 3
+  },
+  {
+    "button": "[3]",
+    "from": 3,
+    "to": 33
+  },
+  {
+    "button": "[*11]",
+    "from": 0,
+    "to": 0
+  },
+  {
+    "button": "[*11]",
+    "from": 123,
+    "to": 1353
+  },
+  {
+    "button": "[/7]",
+    "from": 118,
+    "to": 16
+  },
+  {
+    "button": "[/7]",
+    "from": 16,
+    "to": 2
+  },
+  {
+    "button": "[1->8]",
+    "from": 101,
+    "to": 808
+  },
+  {
+    "button": "[0->8]",
+    "from": 0,
+    "to": 8
+  },
+  {
+    "button": "[oct]",
+    "from": 123,
+    "to": 173
+  },
+  {
+    "button": "[oct]",
+    "from": 173,
+    "to": 255
+  },
+  {
+    "button": "[bksp]",
+    "from": 26,
+    "to": 2
+  },
+  {
+    "button": "[bksp]",
+    "from": 2,
+    "to": 0
+  },
+  {
+    "button": "[bksp]",
+    "from": 0,
+    "to": 0
+  }
+]

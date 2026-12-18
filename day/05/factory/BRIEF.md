@@ -14,5 +14,10 @@ Puzzle text: `day/05/instructions.md`. Examples/tests: `day/05/__tests/examples.
 - Keep the `part1`/`part2` signature from `src/lib/types.ts`.
 - Prefer simple, readable code; note any non-obvious insight in a top-of-file comment.
 
+## Extra exports required by `__tests/solution.spec.ts`
+- `press(button: string, value: number): number` - apply one button such as `"[oct]"` or `"[1->9]"` to a value.
+- `reachable(input: PuzzleInput, presses: number): number[]` - every distinct number reachable in at most `presses` presses from 0.
+- `part1` should be the sum of `reachable(input, 3)`.
+
 ## Done when
 `npm run aoc -- test 5 factory` is green.
