@@ -1,4 +1,9 @@
 {
-  "part1": [],
+  "part1": [
+    {
+      "input": "Seed: abcde\nPassword start: 60\nPassword length: 8",
+      "expected": "dceacbed"
+    }
+  ],
   "part2": []
 }

@@ -16,7 +16,7 @@ const HELP = `aoc - Advent of Code CLI   (npm run aoc -- <command>)
 
   init <day|all>                 scaffold day/NN (tests, manual/, factory/)
   fetch <day|all> [--input|--text]   pull instructions.md and/or input.json (needs AOC_SESSION for input)
-  examples <day|all> [--write]   AI-extract worked examples from instructions.md (preview; --write merges into __tests/examples.json)
+  examples <day|all> [--write] [--verbose]   AI-extract worked examples from instructions.md (preview; --write merges into __tests/examples.json)
   run <day> [manual|factory|both] [--part 1|2]   run a solution against input.json, with timings
   test <day|all> [manual|factory] [--part 1|2] [--limit S [E]]   run tests (examples + known answers)
   bench <day> [n=20]             time each implementation over n runs
@@ -74,7 +74,7 @@ async function main() {
       for (const d of days(pos[0])) {
         checkDay(d);
         console.log(`day ${d}: asking agent to extract examples...`);
-        const proposed = await proposeExamples(d);
+        const proposed = await proposeExamples(d, flag("verbose"));
         const merged = mergeExamples(readExamples(d), proposed);
         console.log(JSON.stringify(proposed, null, 2));
         if (flag("write")) {

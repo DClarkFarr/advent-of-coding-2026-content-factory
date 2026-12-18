@@ -28,14 +28,28 @@ Rules:
 PUZZLE TEXT:
 ${instructions}`;
 
-function runAgent(prompt: string): Promise<string> {
+export const debugLogPath = (day: number) => dayFile(day, "__tests", "examples.agent.log");
+
+export class AgentError extends Error {
+  constructor(msg: string, public cmd: string, public code: number | null, public stdout: string, public stderr: string) {
+    super(msg);
+  }
+}
+
+function runAgent(prompt: string, verbose: boolean): Promise<{ out: string; cmd: string }> {
   const cmd = process.env.FACTORY_AGENT_CMD ?? "claude -p";
+  if (verbose) console.error(`[examples] cwd: ${ROOT}\n[examples] cmd: ${cmd}\n[examples] prompt: ${prompt.length} chars`);
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, { shell: true, cwd: ROOT, stdio: ["pipe", "pipe", "pipe"] });
     let out = "", err = "";
-    child.stdout.on("data", (d) => (out += d));
-    child.stderr.on("data", (d) => (err += d));
-    child.on("close", (code) => (code === 0 ? resolve(out) : reject(new Error(`agent exited ${code}: ${err.slice(0, 300)}`))));
+    child.stdout.on("data", (d) => { out += d; if (verbose) process.stderr.write(`[agent stdout] ${d}`); });
+    child.stderr.on("data", (d) => { err += d; if (verbose) process.stderr.write(`[agent stderr] ${d}`); });
+    child.on("error", (e) => reject(new AgentError(`could not start agent: ${e.message}`, cmd, null, out, err)));
+    child.on("close", (code, signal) =>
+      code === 0
+        ? resolve({ out, cmd })
+        : reject(new AgentError(`agent exited ${code ?? `by signal ${signal}`}${code === 127 ? " (command not found - set FACTORY_AGENT_CMD to the full path)" : ""}`, cmd, code, out, err)));
+    child.stdin.on("error", () => {}); // agent may exit before reading the prompt
     child.stdin.end(prompt);
   });
 }
@@ -56,9 +70,27 @@ export function parseExamples(text: string): Examples {
 }
 
 /** Ask the agent to extract examples; returns the proposal (does not write). */
-export async function proposeExamples(day: number): Promise<Examples> {
+export async function proposeExamples(day: number, verbose = false): Promise<Examples> {
   const instructions = fs.readFileSync(dayFile(day, "instructions.md"), "utf8");
-  return parseExamples(await runAgent(PROMPT(instructions)));
+  const prompt = PROMPT(instructions);
+  const log = (body: string) => fs.writeFileSync(debugLogPath(day), body);
+  let out: string, cmd: string;
+  try {
+    ({ out, cmd } = await runAgent(prompt, verbose));
+  } catch (e) {
+    if (e instanceof AgentError) {
+      log(`cmd: ${e.cmd}\nexit: ${e.code}\n\n--- stdout ---\n${e.stdout}\n\n--- stderr ---\n${e.stderr}\n`);
+      const detail = (e.stderr.trim() || e.stdout.trim() || "(agent printed nothing)").slice(0, 500);
+      throw new Error(`${e.message}\n  cmd: ${e.cmd}\n  output: ${detail}\n  full log: ${debugLogPath(day)}`);
+    }
+    throw e;
+  }
+  log(`cmd: ${cmd}\nexit: 0\n\n--- stdout ---\n${out}\n`);
+  try {
+    return parseExamples(out);
+  } catch (e) {
+    throw new Error(`${(e as Error).message}\n  raw agent output saved: ${debugLogPath(day)}`);
+  }
 }
 
 export const examplesPath = (day: number) => dayFile(day, "__tests", "examples.json");

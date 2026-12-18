@@ -7,3 +7,4 @@ day/*/input.json
 # Factory run telemetry is local
 factory-runs
 examples.proposed.json
+examples.agent.log
