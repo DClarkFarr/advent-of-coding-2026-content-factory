@@ -69,7 +69,10 @@ for (const impl of IMPLS.filter((i) => !only || i === only)) {
 
       it("1 press reaches only single-button results", async () => {
         const { reachable } = await helpers(impl);
-        const got = [...new Set(reachable(toPuzzleInput(0, 5, reach.buttons), 1))].sort((a, b) => a - b);
+        const puzzleInput = toPuzzleInput(0, 5, reach.buttons);
+
+        const reachableButtons = reachable(puzzleInput, 1);
+        const got = [...new Set(reachableButtons)].sort((a, b) => a - b);
         expect(got).toEqual([0, 9]); // from 0: [9]->9, [*9]/[/2]/[1->9]/[oct]/[bksp] all stay 0
       });
     });

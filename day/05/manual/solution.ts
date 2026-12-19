@@ -117,13 +117,16 @@ export function press(button: string, value: number): number {
   //   applyButtonToValue(button as ButtonWrapped, value)
   // );
 
-  return applyButtonToValue(button as ButtonWrapped, value);
+  const result =  applyButtonToValue(button as ButtonWrapped, value);
+  return result;
 }
 
 function applyCommandChain(buttons: (ButtonWrapped | Button)[]){
 
   return buttons.reduce((acc, button) => {
-    return applyButtonToValue(button, acc);
+    const res =  applyButtonToValue(button, acc);
+    // console.log('button chain, got', res, 'from', button, 'and', acc);
+    return res;
   }, 0)
 
 }
@@ -148,13 +151,14 @@ function permutateButtons(buttons: ButtonWrapped[], max: number){
   const commands = buttons.map((button) => parseCommandType(buttonToCommand(button)));
   const allButtons = commands.map((cmd) => cmd.command);
 
-  const startableCommands = commands.filter((cmd) => cmd.type === "append").map((cmd) => cmd.command);
-
   const variations: Button[][] = [];
 
-  startableCommands.forEach((start) => {
-    permutateVariations([start], allButtons, max, variations)
-  })
+  for(let i = 1; i < max + 1; i++){
+    allButtons.forEach((start) => {
+      permutateVariations([start], allButtons, i, variations);
+    });
+  }
+
 
   // console.log(
   //   "all commands",
@@ -175,20 +179,34 @@ export function reachable(input: PuzzleInput, presses: number): number[] {
 
   const values = permutatedButtons.map(applyCommandChain);
 
-  if(!values.length){
-    return [0]
+  if (!values.length) {
+    return [0];
   }
 
+  const tuples = permutatedButtons
+    .map((buttons, index) => {
+      return [
+        values[index],
+        buttons.map((v) => `[${v}]`).join(""),
+      ] as unknown as [number, number];
+    })
+    .sort((a, b) => {
+      return a[0] - b[0];
+    });
 
-  values.sort();
+  // console.log('tuples', tuples);
+  
+  const map = new Map(tuples);
 
+  // console.log('map', map);
 
-  return values;
+  return Array.from(map.keys())
 }
 
 export function part1(input: PuzzleInput): string | number {
   const values =  reachable(input, 3);
-  // console.log('got values', values);
+
+  return values.reduce((acc, value) => acc+value, 0);
 }
 
 export function part2(input: PuzzleInput): string | number {
