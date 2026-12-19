@@ -8,6 +8,8 @@ import { NotImplemented, type PuzzleInput } from "../../../src/lib/types.js";
 type Button = `${number}` | `*${number}` | `/${number}` | `${number}->${number}` | 'oct' | 'bksp'
 type ButtonWrapped = `[${Button}]`;
 
+const MAX_DIGITS = 4;
+
 function buttonToCommand(button: ButtonWrapped | Button){
   const command = button.replace(/^\[|\]$/g, '') as Button;
 
@@ -125,8 +127,11 @@ function applyCommandChain(buttons: (ButtonWrapped | Button)[]){
 
   return buttons.reduce((acc, button) => {
     const res =  applyButtonToValue(button, acc);
-    // console.log('button chain, got', res, 'from', button, 'and', acc);
-    return res;
+    if (String(res).length > MAX_DIGITS){
+      return acc;
+    }
+      // console.log('button chain, got', res, 'from', button, 'and', acc);
+      return res;
   }, 0)
 
 }
@@ -177,30 +182,54 @@ export function reachable(input: PuzzleInput, presses: number): number[] {
 
   const permutatedButtons = permutateButtons(buttons, presses);
 
-  const values = permutatedButtons.map(applyCommandChain);
+  const set = new Set([0]);
 
-  if (!values.length) {
-    return [0];
-  }
+  permutatedButtons.forEach((buttonChain) => {
+    const value = applyCommandChain(buttonChain);
+    set.add(value);
+  })
 
-  const tuples = permutatedButtons
-    .map((buttons, index) => {
-      return [
-        values[index],
-        buttons.map((v) => `[${v}]`).join(""),
-      ] as unknown as [number, number];
-    })
-    .sort((a, b) => {
-      return a[0] - b[0];
-    });
+  // const tuples = permutatedButtons
+  //   .map((buttons, index) => {
+  //     return [
+  //       values[index],
+  //       buttons.map((v) => `[${v}]`).join(""),
+  //     ] as unknown as [number, number];
+  //   })
+  //   .sort((a, b) => {
+  //     return a[0] - b[0];
+  //   });
 
   // console.log('tuples', tuples);
   
-  const map = new Map(tuples);
+  // const map = new Map(tuples);
 
   // console.log('map', map);
 
-  return Array.from(map.keys())
+  return Array.from(set);
+}
+
+export function anyReachable(input: PuzzleInput): number{
+  const buttons = parseLineToButtons(input.raw);
+
+  const seen = new Set([0]);
+  let frontier = [0];
+  while (frontier.length) {
+    const next: number[] = [];
+    for (const v of frontier)
+      for (const b of buttons) {
+        const n = applyButtonToValue(b, v); // your press + "over 4 digits => unchanged"
+        if( String(n).length > MAX_DIGITS ){
+          continue;
+        }
+        if (!seen.has(n)) {
+          seen.add(n);
+          next.push(n);
+        }
+      }
+    frontier = next;
+  }
+  return [...seen].reduce((a, b) => a + b, 0);
 }
 
 export function part1(input: PuzzleInput): string | number {
@@ -210,7 +239,7 @@ export function part1(input: PuzzleInput): string | number {
 }
 
 export function part2(input: PuzzleInput): string | number {
-  const { lines } = input;
-  void lines;
-  throw new NotImplemented("part2");
+  const values = anyReachable(input);
+
+  return values;
 }
