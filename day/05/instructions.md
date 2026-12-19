@@ -57,3 +57,15 @@ Starting from `0`, you could obtain the following numbers with _at most three bu
 The sum of all of these numbers (counting each distinct number only once) is `_4268_`.
 
 Considering just the buttons on the Elves' fancy microwave, _what is the sum of every number reachable in at most three button presses?_
+
+## \--- Part Two ---
+
+Sometimes, when their code is [compiling](https://xkcd.com/303/), the Elves have time for _more_ than three button presses. They'd like to know _every_ number they can make using the buttons on the fancy microwave.
+
+Of course, even fancy microwaves have limits, regardless of what the fancy salespeople want you to believe. In this case, the fancy microwave's screen can only display _at most four digits_. As a safety feature, if a button would cause the value displayed by the screen to exceed four digits, that button instead _does nothing_.
+
+So, if the displayed value were `4096`, pushing `[*2]` would change the value to `8192`. However, pushing `[*2]` while the screen shows `8192` would have no effect, leaving the displayed value as `8192`.
+
+Consider the above example again. Starting from `0`, you could obtain many different numbers with _any number of button presses_. The sum of every distinct number you could obtain is `_35332647_`.
+
+_What is the sum of every number reachable in any number of button presses?_
