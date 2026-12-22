@@ -8,7 +8,7 @@ class Matrix {
   corners: number[];
 
   // corner > { [node]: distance}
-  bfs: Map<number, number[]>
+  bfs: Map<number, Map<number, number>>
 
   constructor(){
     this.map = new Map();
@@ -58,9 +58,12 @@ class Matrix {
   calculateBfsForCorner(corner: number){
     const visited = new Set<number>()
     visited.add(corner);
-    let queue: number[] = [corner];
+    let queue: {node: number, level: number}[] = [{node: corner, level: 1}];
     let count = 0;
-    let order: number[] = [];
+    
+    // node     distance
+    const distanceMap = new Map<number, number>();
+    distanceMap.set(corner, 1);
 
     while( queue.length ){
       count++;
@@ -68,27 +71,26 @@ class Matrix {
         console.log('count', count, 'hit', this.map.size);
         break;
       }
-      const node = queue.shift();
-      if(!node){
-        throw new Error('Invalid node: ' + node);
+      const queued = queue.shift();
+      if (!queued) {
+        throw new Error("Invalid node: " + queued);
       }
-
-      order.push(node);
-      const neighbors = this.map.get(node) as number[];
+      
+      const neighbors = this.map.get(queued.node) as number[];
 
       // console.log('while',count, 'node', node, 'neighbors', neighbors, 'order', order)
       for(const neighbor of neighbors){
         if(!visited.has(neighbor)){
           visited.add(neighbor);
-          queue.push(neighbor);
+          queue.push({node: neighbor, level: queued.level + 1});
+          distanceMap.set(neighbor, queued.level + 1);
         }
       }
-
     }
 
-    // console.log('got order', order);
+    // console.log('got distanceMap', distanceMap, 'for corner', corner);
 
-    this.bfs.set(corner, order);
+    this.bfs.set(corner, distanceMap);
   }
 
   findCenter(){
@@ -105,13 +107,13 @@ class Matrix {
       }
 
       for(const corner of this.corners){
-        const order = this.bfs.get(corner);
-        if(!order){
-          throw new Error('could not find bfs order for corner: ' + corner);
+        const distanceMap = this.bfs.get(corner);
+        if(!distanceMap){
+          throw new Error('could not find bfs distanceMap for corner: ' + corner);
         }
 
-        const orderPos = order.indexOf(node)
-        if(orderPos < 0){
+        const orderPos = distanceMap.get(node) || 0
+        if(orderPos < 1){
           throw new Error('node: ' + node + ' not found in corner order: ' + corner)
         }
 
