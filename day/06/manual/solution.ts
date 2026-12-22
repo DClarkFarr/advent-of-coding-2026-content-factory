@@ -131,6 +131,153 @@ class Matrix {
     return arr[0]?.[0] as number;
   }
 
+
+  toGrid(cornerIndex = 0, rotate = false){
+    const chosenCorner = this.corners.at(cornerIndex);
+    if(chosenCorner === undefined){
+      throw new Error(`Could not create grid. Corner not found: ${chosenCorner} at index: ${cornerIndex}`)
+    }
+
+    const otherCornerTuples = this.corners
+      .filter((c) => c !== chosenCorner)
+      .map((c) => ([c, this.bfs.get(chosenCorner)?.get(c)] as [number, number] ))
+      .sort((a, b) => {
+        return a[1] - b[1]
+      });
+    
+    const gridSize = Math.sqrt(this.map.size);
+    const grid = new Grid(gridSize);
+
+    // set top left corner
+    grid.setCell(chosenCorner, 10, 20);
+
+    // get furthest corner
+    const furthest = otherCornerTuples.pop();
+    if(!furthest){
+      throw new Error('furtest corner not found');
+    }
+
+    grid.setCell(furthest[0], 10 + gridSize - 1, 20 + gridSize - 1);
+
+    if(rotate){
+      otherCornerTuples.reverse();
+    }
+
+    const topRight = otherCornerTuples.shift();
+    const bottomLeft = otherCornerTuples.shift();
+
+    if(!topRight || !bottomLeft){
+      throw new Error('did not find initial corners');
+    }
+
+    grid.setCell(topRight[0], 10, 20 + gridSize - 1);
+    grid.setCell(bottomLeft[0], 10 + gridSize - 1, 20);
+
+    const cornerCoords = grid.calculateCorners();
+
+    console.log("corners", cornerCoords, grid);
+
+    const getSquareToTheLeft = (currentCell: number) => {
+      // unmapped neighbors
+      const neighbors = this.map.get(currentCell)
+        ?.filter((node) => !grid.cellMap.get(node))
+        ?.map(((node) => ({
+          node,
+          topRight: this.bfs.get(chosenCorner)?.get(cornerCoords.topRight),
+          bottomLeft: this.bfs.get(chosenCorner)?.get(cornerCoords.bottomLeft),
+          bottomRight: this.bfs.get(chosenCorner)?.get(cornerCoords.bottomRight),
+        })));
+
+      // NOTE TO SELF
+      // WE NEED TO DO A BFS SEARCH FOR EVERY CELL
+      console.log('got neighbors', neighbors);
+    }
+    // build top row
+    let found = getSquareToTheLeft(cornerCoords.topLeft);
+    let fCount = 0;
+    while(found){
+      fCount++;
+      if(fCount > gridSize){
+        throw new Error('grid never broke');
+      }
+
+    }
+
+    
+
+
+    for(let row = 1; row < gridSize; row++){
+      
+    }
+  }
+}
+
+class Grid {
+  size: number;
+  cellMap: Map<number, { node: number, y: number; x: number } | undefined>;
+
+  constructor(size: number) {
+    this.size = size;
+
+    this.cellMap = this.initCellMap();
+  }
+
+  initCellMap() {
+    const cells = this.size * this.size;
+
+    const map = new Map<number, { node: number; y: number; x: number } | undefined>();
+
+    for (let i = 1; i < cells + 1; i++) {
+      map.set(i, undefined);
+    }
+
+    return map;
+  }
+
+  setCell(node: number, y: number, x: number) {
+    this.cellMap.set(node, { node, y, x });
+  }
+
+  calculateCorners(){
+    let topLeft: number = 0;
+    let topRight: number = 0;
+    let bottomLeft: number = 0;
+    let bottomRight: number = 0;
+
+    const minY = 10;
+    const minX = 20;
+
+    this.cellMap.forEach((value) => {
+      if(!value){
+        return;
+      }
+      const { node, y, x } = value;
+      if(x === minX){
+        // left
+        if(y === minY){
+          // top
+          topLeft = node;
+        }else{
+          bottomLeft = node;
+        }
+      }else{
+        // right
+        if(y === minY){
+          topRight = node;
+        }else{
+          bottomRight = node;
+        }
+      }
+    })
+
+    return {
+      topLeft,
+      topRight,
+      bottomLeft,
+      bottomRight,
+    }
+
+  }
 }
 
 function linesToAdjacencyList(lines: string[]){
@@ -156,11 +303,11 @@ function linesToAdjacencyList(lines: string[]){
 
 export function part1(input: PuzzleInput): string | number {
   const { lines } = input;
-  const grid = linesToAdjacencyList(lines);
-  grid.applyCorners();
-  grid.applyBfs();
+  const matrix = linesToAdjacencyList(lines);
+  matrix.applyCorners();
+  matrix.applyBfs();
 
-  const center = grid.findCenter();
+  const center = matrix.findCenter();
 
   return center;
 }
@@ -168,6 +315,10 @@ export function part1(input: PuzzleInput): string | number {
 
 export function part2(input: PuzzleInput): string | number {
   const { lines } = input;
-  void lines;
-  throw new NotImplemented("part2");
+  const matrix = linesToAdjacencyList(lines);
+  matrix.applyCorners();
+  matrix.applyBfs();
+
+  const grid = matrix.toGrid(1);
+
 }
