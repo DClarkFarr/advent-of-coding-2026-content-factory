@@ -97,15 +97,11 @@ class Matrix {
 
   findCenter() {
     // node -> totalCornerCount
+    // map the greatest distance of every node to it's farthest corner
     const map = new Map<number, number>();
 
     for (const node of this.map.keys()) {
       const distances: number[] = [];
-
-      if (this.bfs.has(node)) {
-        // it's a corner
-        continue;
-      }
 
       for (const corner of this.corners) {
         const distanceMap = this.bfs.get(corner);
@@ -133,6 +129,7 @@ class Matrix {
     });
 
     // console.log('got arr', arr, 'and corners', this.corners)
+    // center will have the least distance to every corner
     return arr[0]?.[0] as number;
   }
 
@@ -181,131 +178,109 @@ class Matrix {
 
     const cornerCoords = grid.calculateCorners();
 
-    // console.log("corners", cornerCoords, grid);
+    const visited = Array.from(grid.cellMap.values()).map((v) => v?.node).filter(Boolean)
+    const queue: {from: number, to: number}[] = [];
 
-    const getSquareToTheLeft = (currentCell: number, visited: number[]) => {
-      // unmapped neighbors
-      const neighbors = this.map.get(currentCell)
-      ?.filter((node) => !visited.includes(node))
-      ?.map((node) => ({
-        node,
-        topLeft: this.bfs.get(node)?.get(cornerCoords.topLeft) as number,
-        topRight: this.bfs.get(node)?.get(cornerCoords.topRight) as number,
-        bottomLeft: this.bfs.get(node)?.get(cornerCoords.bottomLeft) as number,
-        bottomRight: this.bfs
-          .get(node)
-          ?.get(cornerCoords.bottomRight) as number,
-      }));
+    //preload queue
+    this.map.get(chosenCorner)?.forEach((node) => {
+      queue.push({from: chosenCorner, to: node})
+    })
 
-      // NOTE TO SELF
-      // WE NEED TO DO A BFS SEARCH FOR EVERY CELL
-      let neighbor = neighbors?.find(
-        (n) => (n.topLeft && n.topRight && n.bottomLeft && n.bottomRight) && neighbors.length === 4 ? n.topLeft > n.topRight && n.bottomLeft > n.bottomRight : n.topLeft + n.topRight < n.bottomLeft + n.bottomRight,
-        //  node: 5, topLeft: 4, topRight: 2, bottomLeft: 4, bottomRight: 2 }
-      );
-
-      console.log(
-        "totheleft got",
-        neighbor?.node,
-        "from",
-        currentCell,
-        neighbors,
-      );
-
-      if(!neighbor){
-        // see if there's a center
-        neighbor = neighbors?.find(
-          (n) => [n.topLeft, n.topRight, n.bottomLeft, n.bottomRight].every((val) => val === n.topLeft)
-        );
+    // do the loop
+    let count = 0;
+    while(queue.length){
+      if( count > this.map.size){
+        throw new Error('While loop exceeded max repetitions');
       }
-      return neighbor;
-    };
+      count++;
 
-    const getSquareBelow = (currentCell: number) => {
-      // unmapped neighbors
-      const neighbors = this.map.get(currentCell)?.map((node) => ({
-        node,
-        topLeft: this.bfs.get(node)?.get(cornerCoords.topLeft) as number,
-        topRight: this.bfs.get(node)?.get(cornerCoords.topRight) as number,
-        bottomLeft: this.bfs.get(node)?.get(cornerCoords.bottomLeft) as number,
-        bottomRight: this.bfs
-          .get(node)
-          ?.get(cornerCoords.bottomRight) as number,
-      }));
+      const shifted = queue.shift();
 
-      // NOTE TO SELF
-      // WE NEED TO DO A BFS SEARCH FOR EVERY CELL
-      const neighbor = neighbors?.find(
-        (n) => n.topRight && n.bottomLeft && n.bottomLeft - n.topRight < 0,
-      );
-
-      // console.log('below got', neighbor?.node, 'from', neighbors, 'from', currentCell)
-      return neighbor;
-    };
-
-    // build top row
-
-    let prev:
-      | {
-          node: number;
-          y: number;
-          x: number;
-        }
-      | undefined;
-
-    let prevRowFurthestLeftNode: number = 0;
-
-    const visited: number[] = [];
-
-    for (let row = 0; row < gridSize; row++) {
-      if (row === 0 && !prev) {
-        prev = grid.cellMap.get(cornerCoords.topLeft);
-        prevRowFurthestLeftNode = cornerCoords.topLeft;
-        visited.push(cornerCoords.topLeft);
-      } else {
-        if (!prevRowFurthestLeftNode) {
-          throw new Error("prevRowFurthestLeftNode was not defined");
-        }
-        const prevCell = grid.cellMap.get(prevRowFurthestLeftNode);
-        const below = getSquareBelow(prevRowFurthestLeftNode);
-        if (!below) {
-          console.log("could not fild cell below");
-          break;
-        }
-        if (!prevCell) {
-          throw new Error("did not have a prevCell defined");
-        }
-
-        prev = { node: below.node, y: prevCell.y + 1, x: prevCell.x };
-        grid.setCell(below.node, prevCell.y + 1, prevCell.x);
-        visited.push(below.node);
+      if(!shifted){
+        console.log('empty shifted');
+        break;
       }
 
-      console.log("starting grid row", row, "with", prev);
+      visited.push(shifted.to);
 
-      if (!prev) {
-        throw new Error("failed to get initial corner to map grid");
+      // all from to bfs maps
+      const fromCoordsMap = this.bfs.get(shifted.from);
+      const toCoordsMap = this.bfs.get(shifted.to)
+
+      if(!fromCoordsMap || !toCoordsMap){
+        throw new Error('Empty from or to coords');
       }
 
-      for (let col = 0; col < gridSize - 1; col++) {
-        const found = getSquareToTheLeft(prev.node, visited);
+      // get just the corner distances
+      const fromCoords = Array.from(Object.entries(cornerCoords) as [keyof Corners, number][]).reduce((acc, [pos, node]) => {
+        return {...acc, [pos]: fromCoordsMap.get(node) as number};
+      }, {} as Record<keyof Corners, number>);
 
-        // console.log('found', found, 'from', prev);
-        if (found) {
-          grid.setCell(found.node, prev.y, prev.x + 1);
-          visited.push(found.node)
-          prev = { node: found.node, y: prev.y, x: prev.x + 1 };
+      const toCoords = Array.from(Object.entries(cornerCoords) as [keyof Corners, number][]).reduce((acc, [pos, node]) => {
+        return {...acc, [pos]: toCoordsMap.get(node) as number};
+      }, {} as Record<keyof Corners, number>);
+
+      const cornerKeys = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'] as (keyof Corners)[];
+
+      // fixture out how corners are changing
+      // there's a pattern of right-left, it's always the inverse for top and bottom or for left to right.
+      // so just see what the top is doing, to decide if moving left or right.
+      const movement = cornerKeys.reduce((acc, key) => {
+        return {...acc, [key]: toCoords[key] - fromCoords[key]}
+      }, {} as Record<keyof Corners, number>)
+
+      // console.log('got coords', shifted.from, fromCoords, 'to', shifted.to, toCoords, '=', movement);
+      
+      let direction: 'down' | 'left' | 'unknown' = 'unknown';
+      const tops = movement.topLeft - movement.topRight;
+      
+
+      if(tops === 2){
+        direction = 'left';
+      }else if(tops == 0){
+        direction = 'down';
+      }
+
+      if(direction === 'unknown'){
+        throw new Error(`Failed to get direction from ${shifted.from} to ${shifted.to}: ${direction}`)
+      }
+
+      // console.log('got coords', shifted.from, 'to', shifted.to, '=', movement, '/', direction);
+      const prevCell = grid.cellMap.get(shifted.from);
+      if(!prevCell){
+        throw new Error('Prev cell was not set');
+      }
+      grid.setCell(shifted.to, prevCell.y + (!!tops ? 0 : 1), prevCell.x + (!!tops ? 1 : 0))
+
+      const neighbors = this.map.get(shifted.to) ?? [];
+
+      neighbors.forEach((neighbor) => {
+        if(visited.includes(neighbor)){
+          return;
         }
-      }
+        visited.push(neighbor);
+        queue.push({from: shifted.to, to: neighbor})
+      })
 
-      console.log("after grid loop", row, "grid was", grid);
     }
+    
+
+    return grid;
   }
+}
+
+type GridCell = { node: number; y: number; x: number }
+
+type Corners = {
+  topLeft: number;
+  topRight: number;
+  bottomLeft: number;
+  bottomRight: number;
 }
 
 class Grid {
   size: number;
-  cellMap: Map<number, { node: number; y: number; x: number } | undefined>;
+  cellMap: Map<number, GridCell | undefined>;
 
   constructor(size: number) {
     this.size = size;
@@ -332,7 +307,7 @@ class Grid {
     this.cellMap.set(node, { node, y, x });
   }
 
-  calculateCorners() {
+  calculateCorners(): Corners {
     let topLeft: number = 0;
     let topRight: number = 0;
     let bottomLeft: number = 0;
@@ -371,6 +346,76 @@ class Grid {
       bottomRight,
     };
   }
+
+
+  toGridCells(){
+    const values = Array.from(this.cellMap.values())
+
+    assertIsPopulatedGridCellArray(values);
+    
+
+    values.sort((a, b) => {
+      const yDiff = a.y - b.y;
+      const xDiff = a.x - b.x;
+
+      if(yDiff === 0){
+        return xDiff
+      }
+
+      return yDiff;
+    });
+
+    return values;
+  }
+
+  toYXGrid(){
+    const values = this.toGridCells();
+
+    const map: Record<number, Record<number, number>>  = {}
+    values.forEach((value) => {
+      if(!map[value.y]){
+        map[value.y] = {}
+      }
+
+      const yCell = map[value.y];
+      if(yCell){
+        yCell[value.x] = value.node;
+      }
+    })
+
+    return map;
+  }
+
+  to3dArray(){
+    const values = this.toGridCells();
+
+    // console.log('sorted values', values);
+
+    const arrayGrid: number[][] = [];
+
+    while(values.length){
+      const spliced = values.splice(0, this.size)
+      arrayGrid.push(spliced.map((v) => v.node))
+    }
+
+    return arrayGrid;
+  }
+
+  cellToCoordsString(cell: number){
+    const coords = this.cellMap.get(cell);
+    if(!coords){
+      return '';
+    }
+
+    return [coords.y, coords.x].join();
+  }
+}
+
+
+function assertIsPopulatedGridCellArray(values: (GridCell | undefined)[]): asserts values is GridCell[] {
+  if( values.some((v) => v === undefined)){
+    throw new Error('Cannot cconvert cell map to 3d array')
+  }
 }
 
 function linesToAdjacencyList(lines: string[]) {
@@ -402,6 +447,8 @@ export function part1(input: PuzzleInput): string | number {
 
   const center = matrix.findCenter();
 
+  console.log('got center', center);
+
   return center;
 }
 
@@ -412,4 +459,6 @@ export function part2(input: PuzzleInput): string | number {
   matrix.applyBfs();
 
   const grid = matrix.toGrid(1);
+
+  return grid.cellToCoordsString(7);
 }
